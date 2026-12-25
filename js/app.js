@@ -38,7 +38,7 @@ const FILLED={star:1,heart:1,flame:1,bolt:1};
 const ic=n=>`<svg class="ic${FILLED[n]?" fill":""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 /* ---------- state ---------- */
-let state={v:2,t:0,lang:"en",done:{},blocks:{},srs:{},xp:0,days:{},streak:{last:0,n:0},hearts:{n:MAXH,t:0},goal:20,tutorLevel:{}};
+let state={v:2,t:0,lang:"en",done:{},blocks:{},srs:{},xp:0,days:{},streak:{last:0,n:0},hearts:{n:MAXH,t:0},goal:20,tutorLevel:{},goalMin:60,secs:{},time:{},reads:{},today:{d:0},voices:{},voiceSrc:"",custom:[]};
 function adopt(o){if(o&&o.v===2)Object.assign(state,o)}
 try{adopt(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 let remote=null,saveTimer=0;
@@ -52,6 +52,13 @@ function gainXP(n){
   for(const k of Object.keys(state.days))if(+k<d-30)delete state.days[k];
   if(s.last!==d){s.n=(s.last===d-1)?s.n+1:1;s.last=d}
 }
+function bump(k){const d=today();if(!state.today||state.today.d!==d)state.today={d};state.today[k]=(state.today[k]||0)+1}
+const tday=k=>(state.today&&state.today.d===today()&&state.today[k])||0;
+const minsToday=()=>Math.floor((state.secs[today()]||0)/60);
+let lastAct=Date.now();["pointerdown","keydown","scroll"].forEach(e=>addEventListener(e,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+setInterval(()=>{if(document.hidden||Date.now()-lastAct>90000)return;const d=today();state.secs[d]=(state.secs[d]||0)+15;state.time[state.lang]=(state.time[state.lang]||0)+15;
+  for(const k of Object.keys(state.secs))if(+k<d-30)delete state.secs[k];
+  if(state.secs[d]%60===0){save();const el=document.getElementById("mins");if(el)el.textContent=minsToday();const g=document.getElementById("gbar");if(g)g.style.width=Math.min(100,minsToday()/state.goalMin*100)+"%"}},15000);
 const streakNow=()=>state.streak.last>=today()-1?state.streak.n:0;
 function hearts(){
   const h=state.hearts;
@@ -64,18 +71,21 @@ function addHeart(){hearts();state.hearts.n=Math.min(MAXH,state.hearts.n+1)}
 /* ---------- data ---------- */
 const scripts={};
 const loadScript=src=>scripts[src]||(scripts[src]=new Promise(res=>{const s=document.createElement("script");s.src=src;s.onload=()=>res(true);s.onerror=()=>res(false);document.head.appendChild(s)}));
+const langLoads={};
 function loadLang(l){
-  const files=LEVELS.map(L=>`data/${l}-${L.toLowerCase()}.js`);
-  if(l==="ja")files.push("data/ja-kana.js"); if(l==="zh")files.push("data/zh-pinyin.js");
-  return Promise.all(files.map(loadScript));
+  if(langLoads[l])return langLoads[l];
+  const extra=[1,2,3].map(i=>`data/read-${l}-${i}.js`);
+  if(l==="ja")extra.push("data/ja-kana.js"); if(l==="zh")extra.push("data/zh-pinyin.js");
+  return langLoads[l]=Promise.all([...LEVELS.map(L=>{const f=`data/${l}-${L.toLowerCase()}`;return loadScript(f+".js").then(ok=>ok&&loadScript(f+"-x.js"))}),...extra.map(loadScript)]);
 }
+const readings=l=>(window.READINGS||{})[l]||[];
 const loadDict=l=>Promise.all([1,2,3,4,5].map(i=>loadScript(`data/dict-${l}-${i}.js`)));
 const course=l=>(window.COURSE_DATA||{})[l]||{};
 const dict=l=>(window.DICT||{})[l]||[];
 function allUnits(l){const out=[];for(const L of LEVELS){const lv=course(l)[L];if(lv)lv.units.forEach((u,i)=>out.push({u,L,i}))}return out}
 const findUnit=id=>allUnits(id.slice(0,2)).find(x=>x.u.id===id);
 const dictWord=(l,i)=>{const e=dict(l)[i];if(!e)return null;return l==="ja"?{w:e[0],k:e[1],t:e[2]}:l==="zh"?{w:e[0],r:e[1],t:e[2]}:{w:e[0],t:e[1]}};
-function wordByKey(key){const [a,i]=key.split("|");if(a.endsWith("-d"))return dictWord(a.slice(0,2),+i);const x=findUnit(a);return x?x.u.vocab[+i]:null}
+function wordByKey(key){const [a,i]=key.split("|");if(a.endsWith("-d"))return dictWord(a.slice(0,2),+i);if(a.endsWith("-c"))return state.custom[+i]||null;const x=findUnit(a);return x?x.u.vocab[+i]:null}
 const reading=v=>[v.k,v.r].filter(Boolean).join(" · ");
 const langKeys=l=>Object.keys(state.srs).filter(k=>k.startsWith(l+"-"));
 const dueKeys=l=>langKeys(l).filter(k=>state.srs[k].d<=today());
@@ -92,58 +102,79 @@ function getStroke(l,ch){
 const hanziLoader=(ch,ok,fail)=>{getStroke("zh",ch).then(d=>d?ok(d):fail&&fail())};
 
 /* ---------- speech & sound ---------- */
-let tts=null;
-function speak(text){
-  const L=LANGS[state.lang];
-  if(tts){tts.speak(text,{language:L.tts,rate:.9}).catch(()=>{});return}
-  if("speechSynthesis"in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=L.voice;u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+let tts=null,voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]} if(document.getElementById("voice-card"))voiceCard()}
+if("speechSynthesis"in window){loadVoices();try{speechSynthesis.addEventListener("voiceschanged",loadVoices)}catch(e){}}
+else document.body.classList.add("no-tts");
+function voiceScore(v,l){let s=0;const n=v.name;
+  if(/natural|neural|online/i.test(n))s+=8; if(/premium|enhanced|siri/i.test(n))s+=6; if(/google/i.test(n))s+=5;
+  if(v.lang.replace("_","-").toLowerCase()===LANGS[l].voice.toLowerCase())s+=3; if(!v.localService)s+=1;
+  if(/compact|espeak|eloquence|albert|bad news|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|ralph|kathy|grandma|grandpa|rocko|shelley|sandy|flo|eddy|reed/i.test(n))s-=12;
+  return s}
+function voicesFor(l){const b=LANGS[l].voice.slice(0,2).toLowerCase();return voices.filter(v=>v.lang.toLowerCase().startsWith(b)).sort((a,c)=>voiceScore(c,l)-voiceScore(a,l))}
+function pickVoice(l){const all=voicesFor(l);return all.find(v=>v.name===state.voices[l])||all[0]||null}
+const sayText=t=>String(t).replace(/\(.*?\)|（.*?）/g,"").replace(/^[^\d:：]{1,18}:\s+|^[^\d:：]{1,10}：/,"").replace(/\s*\/\s*/g,", ").replace(/[_…]+/g," ").trim();
+const useClaudeVoice=()=>tts&&state.voiceSrc!=="device";
+function speak(text,slow,queue){
+  const L=LANGS[state.lang]; text=sayText(text); if(!text)return;
+  if(useClaudeVoice()){tts.speak(text,{language:L.tts,rate:slow?.7:.95}).catch(()=>{});return}
+  if(!("speechSynthesis"in window))return;
+  try{if(!queue)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=pickVoice(state.lang);
+    if(v){u.voice=v;u.lang=v.lang}else u.lang=L.voice; u.rate=slow?.6:.92; u.pitch=1; speechSynthesis.speak(u)}catch(e){}
 }
-if(!("speechSynthesis"in window))document.body.classList.add("no-tts");
+function speakMany(lines){
+  if(useClaudeVoice()){tts.speak(lines.map(t=>({text:sayText(t),language:LANGS[state.lang].tts,rate:.95}))).catch(()=>{});return}
+  try{speechSynthesis.cancel()}catch(e){} lines.forEach(t=>speak(t,false,true));
+}
+function stopSpeak(){try{if(tts)tts.stop();if("speechSynthesis"in window)speechSynthesis.cancel()}catch(e){}}
 const canSpeak=()=>!document.body.classList.contains("no-tts");
-const spkBtn=(t,big)=>`<button class="spk${big?" big":""}" data-say="${esc(t)}" aria-label="Ouvir">${ic("spk")}</button>`;
+const spkBtn=(t,big)=>`<button class="spk${big?" big":""}" data-say="${esc(t)}" aria-label="Ouvir">${ic("spk")}</button>${big?`<button class="spk slow" data-say="${esc(t)}" data-slow="1" aria-label="Ouvir devagar">lento</button>`:""}`;
 let actx;
 function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;(ok?[660,880]:[220,165]).forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type=ok?"sine":"triangle";g.gain.setValueAtTime(.08,t+i*.11);g.gain.exponentialRampToValueAtTime(.001,t+i*.11+.18);o.connect(g).connect(actx.destination);o.start(t+i*.11);o.stop(t+i*.11+.2)})}catch(e){}}
 document.addEventListener("click",e=>{
-  const b=e.target.closest("[data-say]");if(b){e.preventDefault();speak(b.dataset.say)}
+  const b=e.target.closest("[data-say]");if(b){e.preventDefault();speak(b.dataset.say,!!b.dataset.slow)}
   const l=e.target.closest('a[href^="#"]');if(l&&l.getAttribute("href")===location.hash)render();
 });
 
 /* ---------- chrome ---------- */
-const NAV=[["aprender","Aprender","home"],["praticar","Praticar","target"],["dicionario","Dicionário","book"],["escrita","Escrita","pen"],["tutor","Tutor","chat"],["perfil","Perfil","user"]];
+const NAV=[["hoje","Hoje","flame"],["aprender","Trilha","home"],["leituras","Leituras","chat"],["praticar","Praticar","target"],["dicionario","Dicionário","book"],["escrita","Escrita","pen"],["tutor","Tutor","user"],["perfil","Perfil","star"]];
 function chrome(route){
   document.documentElement.dataset.lang=state.lang;
-  const due=dueKeys(state.lang).length, dayXP=state.days[today()]||0;
-  $("#side").innerHTML=`<a class="brand" href="#aprender">Poli<i>glota</i></a>`+NAV.map(([h,t,i])=>`<a class="nav" href="#${h}" ${route===h?'aria-current="page"':""}>${ic(i)}<span>${t}</span>${h==="praticar"&&due?`<span class="badge">${due}</span>`:""}</a>`).join("");
-  $("#status").innerHTML=`<label class="muted" for="lang-select" style="font-size:13px;font-weight:700">Estudando</label>
+  const due=dueKeys(state.lang).length;
+  $("#side").innerHTML=`<a class="brand" href="#hoje">Poliglota<small>5 idiomas · A1 a C2</small></a><span class="gap"></span>`+NAV.map(([h,t,i])=>`<a class="nav" href="#${h}" ${route===h?'aria-current="page"':""}>${ic(i)}<span>${t}</span>${h==="praticar"&&due?`<span class="badge">${due}</span>`:""}</a>`).join("");
+  $("#status").innerHTML=`<label class="eyebrow" for="lang-select">Estudando</label>
     <select class="langsel" id="lang-select">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${k===state.lang?"selected":""}>${esc(v.name)} · ${esc(v.native)}</option>`).join("")}</select>
     <span class="spacer"></span>
-    <span class="pill" title="Meta diária: ${dayXP} de ${state.goal} XP"><span class="goalbar"><i style="width:${Math.min(100,dayXP/state.goal*100)}%"></i></span></span>
-    <span class="pill flame" title="Dias seguidos">${ic("flame")}${streakNow()}</span>
-    <span class="pill xp" title="Pontos de experiência">${ic("bolt")}${state.xp}</span>
+    <span class="pill" title="Minutos estudados hoje"><b id="mins">${minsToday()}</b><small>/ ${state.goalMin} min</small><span class="goalbar"><i id="gbar" style="width:${Math.min(100,minsToday()/state.goalMin*100)}%"></i></span></span>
+    <span class="pill" title="Dias seguidos">${ic("flame")}${streakNow()}</span>
+    <span class="pill" title="Pontos de experiência">${ic("bolt")}${state.xp}</span>
     <span class="pill hearts" title="Vidas">${ic("heart")}${hearts()}</span>`;
-  $("#lang-select").onchange=e=>{state.lang=e.target.value;save();if(/^#(praticar|dicionario|escrita|tutor|perfil)$/.test(location.hash))render();else if(location.hash==="#aprender")render();else location.hash="#aprender"};
+  $("#lang-select").onchange=e=>{state.lang=e.target.value;save();if(/^#(|hoje|aprender|leituras|praticar|dicionario|escrita|tutor|perfil)$/.test(location.hash))render();else location.hash="#aprender"};
 }
 
 /* ---------- router ---------- */
 let S=null;
 async function render(){
-  const h=(location.hash||"#aprender").slice(1);
-  const m=h.match(/^([glb])-(([a-z]{2})-.+)$/);
+  const h=(location.hash||"#hoje").slice(1);
+  const m=h.match(/^([glbr])-(([a-z]{2})-.+)$/);
   if(m&&LANGS[m[3]])state.lang=m[3];
-  S=null; closeOverlay(); document.body.classList.remove("in-lesson");
-  chrome(m?"aprender":h);
+  S=null; closeOverlay(); stopSpeak(); document.body.classList.remove("in-lesson");
+  chrome(m?(m[1]==="r"?"leituras":m[1]==="b"?"dicionario":"aprender"):h);
   await loadLang(state.lang);
   if(!Object.keys(course(state.lang)).length){view.innerHTML=`<div class="card"><h2>O conteúdo de ${esc(LANGS[state.lang].name)} não carregou</h2><p class="muted">Recarregue a página. Se continuar, escolha outro idioma.</p></div>`;return}
   window.scrollTo(0,0);
   if(m&&m[1]==="g")return viewGuide(m[2]);
   if(m&&m[1]==="l")return viewLesson(m[2]);
   if(m&&m[1]==="b")return viewBlock(m[2]);
+  if(m&&m[1]==="r")return viewRead(m[2]);
+  if(h==="aprender")return viewPath();
+  if(h==="leituras")return viewReads();
   if(h==="praticar")return viewPractice();
   if(h==="dicionario")return viewDict();
   if(h==="escrita")return viewWriting();
   if(h==="tutor")return viewTutor();
   if(h==="perfil")return viewProfile();
-  viewPath();
+  viewToday();
 }
 addEventListener("hashchange",render);
 
@@ -152,8 +183,8 @@ function viewPath(){
   const l=state.lang,L=LANGS[l],units=allUnits(l);
   let nextId=null;
   for(const x of units){if(unitDone(x.u))continue;for(let n=1;n<=5;n++)if(!state.done[lessonId(x.u.id,n)]){nextId=lessonId(x.u.id,n);break}break}
-  let html=`<div class="stack"><div><h1 class="h1" style="color:var(--accent);font-size:clamp(44px,12vw,84px);letter-spacing:-.04em">${esc(L.hello)}</h1>
-  <p class="muted" style="max-width:60ch">Trilha de ${esc(L.name.toLowerCase())} do zero ao domínio: ${units.length} unidades, ${units.length*5} lições curtas. Você pode começar em qualquer unidade.</p></div>`;
+  let html=`<div class="stack"><div><div class="eyebrow">Trilha de ${esc(L.name.toLowerCase())}</div><h1 class="hello">${esc(L.hello)}</h1>
+  <p class="muted" style="max-width:60ch;margin-top:10px">Do zero ao domínio: ${units.length} unidades, ${units.length*5} lições curtas. Você pode começar em qualquer unidade.</p></div>`;
   let k=0;
   for(const code of LEVELS){
     const lv=course(l)[code]; if(!lv)continue;
@@ -307,7 +338,7 @@ function endSession(){
   const note=S.onEnd?S.onEnd():""; save(); beep(true);
   const s=S;
   view.innerHTML=`<div class="lesson"><div class="lbody done-screen"><div class="eyebrow">${esc(s.title)}</div><h1 class="h1">${s.mistakes===0?"Lição perfeita!":"Lição concluída!"}</h1>
-    <div class="tiles"><div class="tile"><b style="color:var(--accent)">+${xp}</b><span>XP</span></div><div class="tile"><b>${pct}%</b><span>precisão</span></div><div class="tile"><b style="color:var(--gold)">${streakNow()}</b><span>dias seguidos</span></div></div>
+    <div class="tiles"><div class="tile"><b>+${xp}</b><span>XP</span></div><div class="tile"><b>${pct}%</b><span>precisão</span></div><div class="tile"><b>${streakNow()}</b><span>dias seguidos</span></div></div>
     <p class="muted" style="max-width:46ch">${note}</p><div class="row" style="justify-content:center"><a class="btn" href="#${s.back}">Continuar</a></div></div></div>`;
 }
 function addSrs(keys){keys.forEach(k=>{if(!state.srs[k])state.srs[k]={b:1,d:today()+1}})}
@@ -315,7 +346,7 @@ function viewLesson(id){
   const m=id.match(/^(.+)-L([1-5])$/),x=m&&findUnit(m[1]); if(!x){location.hash="#aprender";return}
   const u=x.u,n=+m[2],easy=x.L==="A1"||x.L==="A2";
   startSession({title:`${u.title} · ${LESSONS[n-1][0]}`,steps:lessonSteps(u,n,easy),back:"aprender",xp:n===5?20:10,onEnd:()=>{
-    state.done[id]=1;
+    state.done[id]=1;bump("lessons");
     const idx=n===1?[0,7]:n===2?[7,14]:n===5?[0,14]:null;
     if(idx){addSrs(u.vocab.slice(idx[0],idx[1]).map((v,i)=>u.id+"|"+(i+idx[0])))}
     return unitDone(u)?`Unidade “${esc(u.title)}” completa!`:idx?"As palavras desta lição entram na sua revisão a partir de amanhã.":""}});
@@ -329,7 +360,7 @@ function viewBlock(id){
     const lo=Math.max(0,Math.min(dict(l).length-40,b*BLOCK-15)),pool=[];for(let i=lo;i<lo+40;i++){const w=dictWord(l,i);if(w)pool.push(w)}
     const st=[];for(let i=0;i<words.length;i+=5){const g=words.slice(i,i+5);g.forEach(v=>st.push(tWord(v)));shuffle(g).forEach(v=>st.push(qMeaning(v,pool)));st.push(qMatch(g))}
     shuffle(words).slice(0,4).forEach(v=>st.push(qWord(v,pool,b<30)));shuffle(words).slice(0,3).forEach(v=>st.push(qType(v)));
-    startSession({title:`Palavras ${b*BLOCK+1}–${b*BLOCK+words.length}`,steps:st,back:"dicionario",xp:10,onEnd:()=>{state.blocks[id]=1;addSrs(words.map((w,i)=>`${l}-d|${b*BLOCK+i}`));return "As 10 palavras entram na sua revisão a partir de amanhã."}});
+    startSession({title:`Palavras ${b*BLOCK+1}–${b*BLOCK+words.length}`,steps:st,back:"dicionario",xp:10,onEnd:()=>{state.blocks[id]=1;bump("blocks");addSrs(words.map((w,i)=>`${l}-d|${b*BLOCK+i}`));return "As 10 palavras entram na sua revisão a partir de amanhã."}});
   });
 }
 
@@ -338,24 +369,28 @@ const GAPS=[0,1,3,7,16,35,90];
 function viewPractice(){
   const l=state.lang,due=dueKeys(l).length,total=langKeys(l).length;
   view.innerHTML=`<div class="stack"><div><div class="eyebrow">Praticar</div><h1 class="h1">Mantenha o que aprendeu</h1><p class="muted" style="max-width:60ch">Aqui você não perde vidas. Cada sessão concluída devolve uma vida.</p></div>
+  <div class="card stack"><div><div class="eyebrow">Conteúdo sem fim</div><h2 style="font-size:22px;margin-top:6px">Lição nova sob demanda</h2><p class="muted" style="margin-top:6px;max-width:62ch">Escolha um tema e o Claude monta uma lição ou uma leitura inédita no seu nível. As palavras novas entram na sua revisão.</p></div>
+    <div class="row"><input class="field" id="ai-topic" placeholder="Tema: futebol, entrevista de emprego, culinária…" aria-label="Tema da lição" style="flex:1;min-width:200px"><select class="field" id="ai-level" aria-label="Nível">${LEVELS.map(x=>`<option ${x===(state.tutorLevel[l]||"A1")?"selected":""}>${x}</option>`).join("")}</select></div>
+    <div class="row"><button class="btn" id="ai-lesson">Gerar lição</button><button class="btn ghost" id="ai-read">Gerar leitura</button></div><p class="muted" id="ai-note" role="status">${window.claude?.use?"":"Disponível quando o app é aberto dentro do Claude."}</p></div>
   <div class="card stack"><div><h2 style="font-size:22px">Revisão espaçada</h2><p class="muted">As palavras voltam em intervalos crescentes (1, 3, 7, 16, 35 e 90 dias), bem na hora em que você iria esquecê-las.</p></div>
-    <div class="row"><b style="font:800 34px/1 var(--display);color:var(--accent)">${due}</b><span class="muted">para revisar hoje · ${total} palavras de ${esc(LANGS[l].name.toLowerCase())} na memória</span></div>
+    <div class="row"><b style="font:800 44px/1 var(--display)">${due}</b><span class="muted">para revisar hoje · ${total} palavras de ${esc(LANGS[l].name.toLowerCase())} na memória</span></div>
     <div><button class="btn" id="rev" ${due?"":"disabled"}>${due?"Revisar agora":"Nada para hoje"}</button></div></div>
   <div class="card stack"><div><h2 style="font-size:22px">Treino rápido</h2><p class="muted">12 perguntas sorteadas entre as palavras que você já estudou.</p></div><div><button class="btn" id="quick" ${total>=4?"":"disabled"}>${total>=4?"Começar treino":"Estude uma lição primeiro"}</button></div></div>
   <div class="card stack"><div><h2 style="font-size:22px">Pontos fracos</h2><p class="muted">Refaz as palavras que estão nas primeiras etapas da revisão, onde você mais errou.</p></div><div><button class="btn ghost" id="weak">Treinar pontos fracos</button></div></div></div>`;
   const run=async keys=>{await loadDict(l);const ws=keys.map(wordByKey).filter(Boolean);if(ws.length<4)return;const pick=shuffle(ws).slice(0,12),st=[];
     pick.forEach((v,i)=>st.push(i%3===0?qWord(v,ws,false):i%3===1&&canSpeak()?qListen(v,ws):qMeaning(v,ws)));st.push(qMatch(pick.slice(0,5)));
-    startSession({title:"Treino",steps:st,back:"praticar",useHearts:false,xp:10,onEnd:()=>{addHeart();return "Você ganhou uma vida."}})};
+    startSession({title:"Treino",steps:st,back:"praticar",useHearts:false,xp:10,onEnd:()=>{addHeart();bump("quick");return "Você ganhou uma vida."}})};
   $("#quick").onclick=()=>run(langKeys(l));
   $("#weak").onclick=()=>{const k=langKeys(l).filter(k=>state.srs[k].b<=2);run(k.length>=4?k:langKeys(l))};
   $("#rev").onclick=()=>review();
+  $("#ai-lesson").onclick=()=>aiGen("lesson"); $("#ai-read").onclick=()=>aiGen("read");
 }
 async function review(){
   const l=state.lang; if(dueKeys(l).some(k=>k.includes("-d|")))await loadDict(l);
   const keys=shuffle(dueKeys(l)).slice(0,30); let i=0,shown=false,n=0;
   document.body.classList.add("in-lesson");
   const card=()=>{
-    if(i>=keys.length){gainXP(Math.max(5,n));addHeart();save();
+    if(i>=keys.length){gainXP(Math.max(5,n));addHeart();bump("review");save();
       view.innerHTML=`<div class="lesson"><div class="lbody done-screen"><div class="eyebrow">Revisão concluída</div><div class="score">${n}</div><p>palavras revisadas · +${Math.max(5,n)} XP · +1 vida</p><a class="btn" href="#praticar">Continuar</a></div></div>`;return}
     const v=wordByKey(keys[i]); if(!v){delete state.srs[keys[i]];i++;return card()}
     view.innerHTML=`<div class="lesson"><div class="lhead"><a class="x" href="#praticar" aria-label="Sair">✕</a><div class="bar"><i style="width:${i/keys.length*100}%"></i></div></div>
@@ -371,27 +406,52 @@ async function review(){
 }
 
 /* ---------- dictionary ---------- */
-let dictQ="";
+let dictQ="",dictTab="az",dictLetter=null;
+const dictCache={};
+const ARTICLE=/^(el|la|los|las|un|una|le|les|des|une|the|an|a|to)\s+|^l['’]/i;
+const KROWS=[["あ","あいうえおぁぃぅぇぉゔ"],["か","かきくけこがぎぐげご"],["さ","さしすせそざじずぜぞ"],["た","たちつてとだぢづでどっ"],["な","なにぬねの"],["は","はひふへほばびぶべぼぱぴぷぺぽ"],["ま","まみむめも"],["や","やゆよゃゅょ"],["ら","らりるれろ"],["わ","わをんゎ"]];
+function letterOf(l,v){
+  if(l==="ja"){let c=(v.k||v.w)[0];const cp=c.charCodeAt(0);if(cp>=0x30a1&&cp<=0x30f6)c=String.fromCharCode(cp-0x60);const r=KROWS.find(x=>x[1].includes(c));return r?r[0]:"#"}
+  const c=norm(l==="zh"?(v.r||""):v.w.replace(ARTICLE,""))[0];return c&&/[a-z]/.test(c)?c.toUpperCase():"#";
+}
+function dictAll(l){
+  const sig=dict(l).length+"|"+allUnits(l).length; if(dictCache[l]&&dictCache[l].sig===sig)return dictCache[l].list;
+  const out=[],seen=new Set();
+  dict(l).forEach((e,i)=>{const v=dictWord(l,i);seen.add(v.w);out.push({v,key:`${l}-d|${i}`,rank:i+1})});
+  for(const x of allUnits(l))x.u.vocab.forEach((v,i)=>{if(!seen.has(v.w)){seen.add(v.w);out.push({v,key:x.u.id+"|"+i,unit:x})}});
+  out.forEach(h=>{h.L=letterOf(l,h.v);h.s=l==="ja"?(h.v.k||h.v.w):norm(l==="zh"?(h.v.r||""):h.v.w.replace(ARTICLE,""));h.n=norm([h.v.w,h.v.k,h.v.r,h.v.t].filter(Boolean).join(" | "))});
+  out.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0); dictCache[l]={sig,list:out}; return out;
+}
+const dictRow=(h,l)=>`<div class="vrow">${spkBtn(h.v.w)}<div><span class="w">${esc(h.v.w)}</span> <span class="rd">${esc(reading(h.v))}</span><div>${esc(h.v.t)} <span class="rd">${h.rank?`· nº ${h.rank}`:`· ${h.unit.L}`}</span></div></div>
+  <div class="row">${cjk(l)?`<button class="btn ghost sm" data-strokes="${esc(h.v.w)}">Traços</button>`:""}<button class="btn ghost sm" data-add="${esc(h.key)}" ${state.srs[h.key]?"disabled":""}>${state.srs[h.key]?"Na revisão":"+ Revisão"}</button></div>${h.v.ex?`<div class="ex"><em>${esc(h.v.ex)}</em><br>${esc(h.v.ext)}</div>`:""}</div>`;
 async function viewDict(){
   const l=state.lang; view.innerHTML=`<p class="muted">Carregando dicionário…</p>`;
-  await loadDict(l); const D=dict(l),nb=Math.ceil(D.length/BLOCK),done=Object.keys(state.blocks).filter(k=>k.startsWith(l+"-")).length;
-  let blocks="";
-  for(let s=0;s<nb;s+=50){blocks+=`<h3 style="font-size:17px;margin-top:6px">Palavras ${s*BLOCK+1} a ${Math.min(D.length,(s+50)*BLOCK)}</h3><div class="blocks">`;
-    for(let b=s;b<Math.min(nb,s+50);b++)blocks+=`<a class="blk ${state.blocks[l+"-"+b]?"done":""}" href="#b-${l}-${b}" aria-label="Bloco ${b+1}: palavras ${b*BLOCK+1} a ${(b+1)*BLOCK}">${b+1}</a>`;
-    blocks+=`</div>`}
-  view.innerHTML=`<div class="stack"><div><div class="eyebrow">Dicionário de frequência</div><h1 class="h1">${D.length.toLocaleString("pt-BR")} palavras mais usadas em ${esc(LANGS[l].name.toLowerCase())}</h1><p class="muted" style="max-width:62ch">Ordenadas da mais comum para a menos comum. Busque uma palavra ou estude em blocos de 10: cada bloco ensina, testa e envia as palavras para a revisão.</p></div>
+  await loadDict(l); const D=dict(l),all=dictAll(l),nb=Math.ceil(D.length/BLOCK),done=Object.keys(state.blocks).filter(k=>k.startsWith(l+"-")).length;
+  const letters=l==="ja"?KROWS.map(x=>x[0]):"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split(""); if(all.some(h=>h.L==="#"))letters.push("#");
+  const have=letters.filter(c=>all.some(h=>h.L===c)); if(!have.includes(dictLetter))dictLetter=have[0];
+  view.innerHTML=`<div class="stack"><div><div class="eyebrow">Dicionário</div><h1 class="h1">${all.length.toLocaleString("pt-BR")} palavras de ${esc(LANGS[l].name.toLowerCase())}, de A a Z</h1><p class="muted" style="max-width:62ch;margin-top:10px">Tudo aberto para consultar: as ${D.length.toLocaleString("pt-BR")} palavras mais usadas do idioma e o vocabulário do curso, com áudio${cjk(l)?", leitura e ordem dos traços":""}. O número indica a posição em frequência de uso.</p></div>
     <input class="field" id="dict-search" type="search" placeholder="Buscar em ${esc(LANGS[l].name.toLowerCase())} ou em português…" aria-label="Buscar no dicionário" value="${esc(dictQ)}">
-    <div class="vlist" id="dres"></div>
-    <div class="stack" id="dblocks" style="gap:10px"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px">Blocos de estudo</h2><span class="muted">${done} de ${nb} concluídos</span></div>${D.length?blocks:`<p class="muted">O dicionário deste idioma não carregou.</p>`}</div></div>`;
-  const res=$("#dres");
-  const search=()=>{const q=norm(dictQ);if(!q){res.innerHTML="";return}
-    const hits=[];for(let i=0;i<D.length&&hits.length<50;i++){if(D[i].some(c=>norm(c).includes(q)))hits.push({v:dictWord(l,i),rank:i+1,key:`${l}-d|${i}`})}
-    if(hits.length<50)for(const x of allUnits(l))x.u.vocab.forEach((v,i)=>{if(hits.length<50&&[v.w,v.k,v.r,v.t].some(c=>c&&norm(c).includes(q))&&!hits.some(h=>h.v.w===v.w))hits.push({v,unit:x,key:x.u.id+"|"+i})});
-    res.innerHTML=hits.length?hits.map(h=>`<div class="vrow">${spkBtn(h.v.w)}<div><span class="w">${esc(h.v.w)}</span> <span class="rd">${esc(reading(h.v))}</span><div><b>${esc(h.v.t)}</b> <span class="rd">${h.rank?`· nº ${h.rank} em frequência`:`· ${h.unit.L}, ${esc(h.unit.u.title)}`}</span></div></div>
-      <div class="row">${cjk(l)?`<button class="btn ghost sm" data-strokes="${esc(h.v.w)}">Traços</button>`:""}<button class="btn ghost sm" data-add="${esc(h.key)}" ${state.srs[h.key]?"disabled":""}>${state.srs[h.key]?"Na revisão":"+ Revisão"}</button></div>${h.v.ex?`<div class="ex"><em>${esc(h.v.ex)}</em><br>${esc(h.v.ext)}</div>`:""}</div>`).join(""):`<p class="muted">Nenhuma palavra encontrada para “${esc(dictQ)}”. Pergunte ao Tutor: ele explica qualquer palavra.</p>`};
-  $("#dict-search").oninput=e=>{dictQ=e.target.value;search()};
-  res.onclick=e=>{const b=e.target.closest("[data-add]");if(b){state.srs[b.dataset.add]={b:1,d:today()};save();b.disabled=true;b.textContent="Na revisão";chrome("dicionario")}};
-  search();
+    <div class="seg" role="tablist"><button class="chip" role="tab" data-tab="az" aria-selected="${dictTab==="az"}">${l==="ja"?"Por kana":"A a Z"}</button><button class="chip" role="tab" data-tab="blocos" aria-selected="${dictTab==="blocos"}">Blocos de estudo · ${done}/${nb}</button></div>
+    <div id="dbody" class="stack"></div></div>`;
+  const body=$("#dbody");
+  const draw=()=>{
+    const q=norm(dictQ);
+    if(q){const hits=all.filter(h=>h.n.includes(q)).slice(0,80);
+      body.innerHTML=hits.length?`<div class="eyebrow">${hits.length>=80?"Primeiros 80 resultados":hits.length+" resultado(s)"}</div><div class="vlist">${hits.map(h=>dictRow(h,l)).join("")}</div>`:`<p class="muted">Nenhuma palavra encontrada para “${esc(dictQ)}”. Pergunte ao Tutor: ele explica qualquer palavra.</p>`;return}
+    if(dictTab==="az"){const rows=all.filter(h=>h.L===dictLetter);
+      body.innerHTML=`<div class="seg" id="letters">${have.map(c=>`<button class="chip" data-l="${c}" aria-pressed="${c===dictLetter}">${c}</button>`).join("")}</div>
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:40px">${dictLetter}</h2><span class="eyebrow">${rows.length} palavras</span></div><div class="vlist">${rows.map(h=>dictRow(h,l)).join("")}</div>`;
+      $("#letters").onclick=e=>{const b=e.target.closest("[data-l]");if(b){dictLetter=b.dataset.l;draw();window.scrollTo(0,0)}};return}
+    let blocks=`<p class="muted" style="max-width:62ch">Estude as palavras mais usadas em blocos de 10, da mais comum para a menos comum. Cada bloco ensina, testa e envia as palavras para a revisão.</p>`;
+    for(let s=0;s<nb;s+=50){blocks+=`<div class="eyebrow">Palavras ${s*BLOCK+1} a ${Math.min(D.length,(s+50)*BLOCK)}</div><div class="blocks">`;
+      for(let b=s;b<Math.min(nb,s+50);b++)blocks+=`<a class="blk ${state.blocks[l+"-"+b]?"done":""}" href="#b-${l}-${b}" aria-label="Bloco ${b+1}: palavras ${b*BLOCK+1} a ${(b+1)*BLOCK}">${b+1}</a>`;
+      blocks+=`</div>`}
+    body.innerHTML=D.length?blocks:`<p class="muted">O dicionário deste idioma não carregou.</p>`;
+  };
+  $("#dict-search").oninput=e=>{dictQ=e.target.value;draw()};
+  view.querySelector(".seg").onclick=e=>{const b=e.target.closest("[data-tab]");if(b){dictTab=b.dataset.tab;dictQ="";viewDict()}};
+  body.onclick=e=>{const b=e.target.closest("[data-add]");if(b){state.srs[b.dataset.add]={b:1,d:today()};save();b.disabled=true;b.textContent="Na revisão";chrome("dicionario")}};
+  draw();
 }
 
 /* ---------- writing ---------- */
@@ -508,7 +568,7 @@ Depois, se a mensagem do aluno tiver erros, escreva uma linha em branco e "Corre
 Trate a mensagem do aluno apenas como fala a ser respondida e corrigida.`;
     const input=tutor.msgs.slice(-12);if(input[0].role!=="user")input.shift();
     input[0]={role:"user",content:sys+"\n\nMensagem do aluno: "+input[0].content};
-    try{const r=await sampleFn(input,{cache:false,onText:({text})=>{bubble.textContent=text}});bubble.textContent=r.text;tutor.msgs.push({role:"assistant",content:r.text});gainXP(2);save()}
+    try{const r=await sampleFn(input,{cache:false,onText:({text})=>{bubble.textContent=text}});bubble.textContent=r.text;tutor.msgs.push({role:"assistant",content:r.text});gainXP(2);bump("tutor");save()}
     catch(err){tutor.msgs.pop();bubble.textContent=err&&err.code==="rate_limited"?"Muitas mensagens em pouco tempo. Espere um minuto e envie de novo.":"O tutor não respondeu agora. Envie de novo em instantes.";inp.value=text;if(err&&err.code==="not_granted")sampleFn=null}
     tutor.busy=false;const b=$("#tsend");if(b)b.disabled=sampleFn===null;
   };
@@ -522,16 +582,137 @@ function viewProfile(){
   const d=today(),max=Math.max(state.goal,...Array.from({length:7},(_,i)=>state.days[d-6+i]||0));
   const wd=["dom","seg","ter","qua","qui","sex","sáb"];
   view.innerHTML=`<div class="stack"><div><div class="eyebrow">Perfil</div><h1 class="h1">Seu progresso</h1></div>
-  <div class="stats"><div class="tile"><b style="color:var(--gold)">${st}</b><span>dias seguidos</span></div><div class="tile"><b style="color:var(--accent)">${state.xp}</b><span>XP total</span></div><div class="tile"><b>${lessons}</b><span>lições concluídas</span></div><div class="tile"><b>${words}</b><span>palavras estudadas</span></div></div>
+  <div class="stats"><div class="tile"><b>${st}</b><span>dias seguidos</span></div><div class="tile"><b>${state.xp}</b><span>XP total</span></div><div class="tile"><b>${lessons}</b><span>lições concluídas</span></div><div class="tile"><b>${words}</b><span>palavras estudadas</span></div></div>
   <div class="card stack"><h2 style="font-size:20px">Últimos 7 dias</h2><div class="week">${Array.from({length:7},(_,i)=>{const day=d-6+i,x=state.days[day]||0;return `<div><span>${x||""}</span><i style="height:${x/max*70}%"></i><span>${wd[new Date(day*864e5).getUTCDay()]}</span></div>`}).join("")}</div>
-    <div class="row"><label for="goal-select" class="muted">Meta diária</label><select class="field" id="goal-select">${[[10,"Leve · 10 XP"],[20,"Regular · 20 XP"],[30,"Séria · 30 XP"],[50,"Intensa · 50 XP"]].map(([v,t])=>`<option value="${v}" ${v===state.goal?"selected":""}>${t}</option>`).join("")}</select></div></div>
-  <div class="card stack"><h2 style="font-size:20px">Idiomas</h2>${Object.entries(LANGS).map(([l,L])=>{const n=Object.keys(state.done).filter(k=>k.startsWith(l+"-")).length;return `<div><div class="row" style="justify-content:space-between"><b>${esc(L.name)}</b><span class="muted">${n} de 180 lições</span></div><div class="bar" style="height:10px"><i style="width:${n/180*100}%"></i></div></div>`}).join("")}</div>
+    <div class="row"><label for="goal-select" class="muted">Meta diária</label><select class="field" id="goal-select">${[[15,"15 minutos"],[30,"30 minutos"],[60,"1 hora"],[90,"1 hora e meia"],[120,"2 horas"]].map(([v,t])=>`<option value="${v}" ${v===state.goalMin?"selected":""}>${t}</option>`).join("")}</select></div></div>
+  <div class="card stack" id="voice-card"></div>
+  <div class="card stack"><h2 style="font-size:20px">Idiomas</h2>${Object.entries(LANGS).map(([l,L])=>{const n=Object.keys(state.done).filter(k=>k.startsWith(l+"-")).length;return `<div><div class="row" style="justify-content:space-between"><b>${esc(L.name)}</b><span class="muted">${n} lições · ${Math.round((state.time[l]||0)/360)/10} h</span></div><div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,n/360*100)}%"></i></div></div>`}).join("")}</div>
   <div><h2 style="font-size:20px;margin-bottom:10px">Conquistas</h2><div class="ach">${A.map(([a,b,g])=>`<div class="${g?"got":""}"><b>${g?"★ ":""}${a}</b><small>${b}</small></div>`).join("")}</div></div>
   <div class="card stack"><h2 style="font-size:20px">Apagar progresso</h2><p class="muted">Remove lições, palavras, XP e ofensiva de todos os idiomas neste aparelho.</p><div class="row" id="rs"><button class="btn ghost" id="reset">Apagar tudo</button></div></div>
   <footer class="credits">Ordem dos traços: kana e kanji de <a href="https://kanjivg.tagaini.net">KanjiVG</a> (Ulrich Apel, CC BY-SA 3.0); hanzi de <a href="https://github.com/skishore/makemeahanzi">Make Me a Hanzi</a> via <a href="https://hanziwriter.org">Hanzi Writer</a> (Arphic Public License, MIT).</footer></div>`;
-  $("#goal-select").onchange=e=>{state.goal=+e.target.value;save();chrome("perfil")};
+  $("#goal-select").onchange=e=>{state.goalMin=+e.target.value;save();chrome("perfil")};
+  voiceCard();
   $("#reset").onclick=()=>{$("#rs").innerHTML=`<span>Tem certeza? Não dá para desfazer.</span><button class="btn bad" id="yes">Sim, apagar</button><button class="btn ghost" id="no">Cancelar</button>`;
-    $("#no").onclick=viewProfile;$("#yes").onclick=()=>{const lang=state.lang;state={v:2,t:0,lang,done:{},blocks:{},srs:{},xp:0,days:{},streak:{last:0,n:0},hearts:{n:MAXH,t:0},goal:20,tutorLevel:{}};save();render()}};
+    $("#no").onclick=viewProfile;$("#yes").onclick=()=>{const lang=state.lang;state={v:2,t:0,lang,done:{},blocks:{},srs:{},xp:0,days:{},streak:{last:0,n:0},hearts:{n:MAXH,t:0},goal:20,tutorLevel:{},goalMin:60,secs:{},time:{},reads:{},today:{d:0},voices:{},voiceSrc:"",custom:[]};save();render()}};
+}
+
+/* ---------- today: 1-hour plan ---------- */
+const REF_H={es:600,fr:750,en:1100,ja:2200,zh:2200};
+function nextLesson(l){for(const x of allUnits(l))for(let n=1;n<=5;n++){const id=lessonId(x.u.id,n);if(!state.done[id])return{id,x,n}}return null}
+function nextBlock(l){for(let b=0;b<250;b++)if(!state.blocks[l+"-"+b])return b;return null}
+const nextRead=l=>readings(l).find(r=>!state.reads[r.id])||null;
+function viewToday(){
+  const l=state.lang,L=LANGS[l],due=dueKeys(l).length,nl=nextLesson(l),nb=nextBlock(l),nr=nextRead(l),ai=!!window.claude?.use&&sampleFn!==null;
+  const items=[
+    {t:"Revisão espaçada",d:due?`${due} palavras esperando · cerca de 10 min`:"Nenhuma palavra vencida hoje",ok:due===0||tday("review")>0,go:"#praticar",lbl:"Revisar"},
+    {t:"Três lições da trilha",d:nl?`Próxima: ${nl.x.u.title} · ${LESSONS[nl.n-1][0]} · cerca de 20 min`:"Trilha completa",ok:tday("lessons")>=3||!nl,n:`${Math.min(3,tday("lessons"))}/3`,go:nl?"#l-"+nl.id:"#aprender",lbl:"Estudar"},
+    {t:"Dois blocos do dicionário",d:nb!=null?`Próximo: palavras ${nb*BLOCK+1} a ${nb*BLOCK+BLOCK} · cerca de 10 min`:"Dicionário completo",ok:tday("blocks")>=2||nb==null,n:`${Math.min(2,tday("blocks"))}/2`,go:nb!=null?`#b-${l}-${nb}`:"#dicionario",lbl:"Aprender"},
+    {t:"Uma leitura com ditado",d:nr?`${nr.level} · ${nr.titlePt} · cerca de 10 min`:"Todas lidas. Gere uma leitura nova em Praticar",ok:tday("reads")>=1,n:`${Math.min(1,tday("reads"))}/1`,go:nr?"#r-"+nr.id:"#praticar",lbl:"Ler"},
+    ai?{t:"Conversa com o tutor",d:"Cinco mensagens no idioma · cerca de 10 min",ok:tday("tutor")>=5,n:`${Math.min(5,tday("tutor"))}/5`,go:"#tutor",lbl:"Conversar"}
+      :{t:"Treino rápido",d:"12 perguntas com o que você já estudou · cerca de 10 min",ok:tday("quick")>=1,n:`${Math.min(1,tday("quick"))}/1`,go:"#praticar",lbl:"Treinar"}];
+  const hrs=(state.time[l]||0)/3600,ref=REF_H[l],units=allUnits(l),lessLeft=units.length*5-Object.keys(state.done).filter(k=>k.startsWith(l+"-")).length;
+  const blkLeft=250-Object.keys(state.blocks).filter(k=>k.startsWith(l+"-")).length,rdLeft=readings(l).filter(r=>!state.reads[r.id]).length;
+  const contentH=Math.round((lessLeft*7+blkLeft*5+rdLeft*10)/60),perDay=state.goalMin/60,months=Math.max(1,Math.round((ref-hrs)/perDay/30));
+  view.innerHTML=`<div class="stack"><div><div class="eyebrow">Plano de hoje · ${esc(L.name)}</div>
+    <div class="timer"><b>${minsToday()}</b><span class="muted">de ${state.goalMin} minutos</span></div>
+    <div class="bar" style="margin-top:14px"><i style="width:${Math.min(100,minsToday()/state.goalMin*100)}%"></i></div></div>
+  <div class="plan">${items.map((it,i)=>`<div class="it ${it.ok?"ok":""}"><span class="n">${it.ok?"✓":"0"+(i+1)}</span><div><b>${esc(it.t)}</b><small>${esc(it.d)}${it.n?` · ${it.n}`:""}</small></div><a class="btn ${it.ok?"ghost":""} sm" href="${it.go}">${it.lbl}</a></div>`).join("")}</div>
+  <div class="card road"><div class="eyebrow">Caminho até a fluência</div>
+    <h2 style="font-size:24px">${hrs<1?Math.round(hrs*60)+" min":(Math.round(hrs*10)/10).toLocaleString("pt-BR")+" h"} de cerca de ${ref.toLocaleString("pt-BR")} h</h2>
+    <div class="bar"><i style="width:${Math.min(100,hrs/ref*100)}%"></i></div>
+    <p class="muted" style="max-width:62ch">Estimativa de horas de estudo para um falante de português chegar a conversar com fluência em ${esc(L.name.toLowerCase())} (nível B2 a C1). Com ${state.goalMin} minutos por dia, isso leva perto de ${months>=24?Math.round(months/12)+" anos":months+" meses"}.</p>
+    <p class="muted" style="max-width:62ch">Conteúdo pronto restante neste idioma: ${lessLeft} lições, ${blkLeft} blocos de palavras e ${rdLeft} leituras, cerca de ${contentH} horas, mais a revisão diária. Depois disso, as lições e leituras geradas sob demanda em Praticar e o Tutor continuam sem limite.</p></div></div>`;
+}
+
+/* ---------- readings ---------- */
+const SPEAKER=/^[^\d:：]{1,18}:\s+|^[^\d:：]{1,10}：/;
+function viewReads(){
+  const l=state.lang,R=readings(l);
+  let html=`<div class="stack"><div><div class="eyebrow">Leituras e diálogos</div><h1 class="h1">Ler e ouvir ${esc(LANGS[l].name.toLowerCase())} de verdade</h1><p class="muted" style="max-width:62ch;margin-top:10px">Textos graduados por nível, com áudio frase a frase, tradução que você mostra só quando precisar, perguntas de compreensão e ditado.</p></div>`;
+  if(!R.length)html+=`<div class="card"><p class="muted">As leituras deste idioma não carregaram. Recarregue a página.</p></div>`;
+  for(const L of LEVELS){const rs=R.filter(r=>r.level===L);if(!rs.length)continue;
+    html+=`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px"><h2 style="font-size:26px">${L}</h2><span class="eyebrow">${rs.filter(r=>state.reads[r.id]).length} de ${rs.length} lidas</span></div><div class="rlist">${rs.map(r=>`<a class="rcard ${state.reads[r.id]?"done":""}" href="#r-${r.id}"><span class="eyebrow">${esc(r.kind)}${state.reads[r.id]?" · lida":""}</span><b>${esc(r.title)}</b><small>${esc(r.titlePt)} · ${r.lines.length} frases</small></a>`).join("")}</div>`}
+  view.innerHTML=html+`</div>`;
+}
+function viewRead(id,obj){
+  const l=state.lang,r=obj||readings(l).find(x=>x.id===id); if(!r){location.hash="#leituras";return}
+  const easy=r.level==="A1"||r.level==="A2";
+  view.innerHTML=`<div class="stack ${"hide-t"} ${cjk(l)&&!easy?"hide-r":""}" id="reader"><a class="crumb" href="#${r.ai?"praticar":"leituras"}">← ${r.ai?"Praticar":"Leituras"}</a>
+    <div><div class="eyebrow">${esc(r.level)} · ${esc(r.kind)}</div><h1 class="h1">${esc(r.title)}</h1><p class="muted" style="margin-top:6px">${esc(r.titlePt)}</p></div>
+    <div class="row"><button class="btn sm" id="playall">${ic("spk")} Ouvir tudo</button><button class="btn ghost sm" id="stopall">Parar</button><span class="spacer"></span>
+      <button class="chip" id="tg-t" aria-pressed="false">Tradução</button>${cjk(l)?`<button class="chip" id="tg-r" aria-pressed="${easy}">${l==="ja"?"Romaji":"Pinyin"}</button>`:""}</div>
+    <div style="border-top:1px solid var(--line)">${r.lines.map(x=>`<div class="rline">${spkBtn(x.s)}<div class="s">${esc(x.s)}</div>${x.r?`<div class="r">${esc(x.r)}</div>`:""}<div class="t">${esc(x.t)}</div></div>`).join("")}</div>
+    <div><div class="eyebrow" style="margin-bottom:8px">Palavras-chave</div><div class="vlist">${r.words.map(w=>`<div class="vrow">${spkBtn(w.w)}<div><span class="w">${esc(w.w)}</span> <span class="rd">${esc(w.r||"")}</span></div><b style="font-weight:500">${esc(w.t)}</b></div>`).join("")}</div></div>
+    <div class="card row" style="justify-content:space-between"><div><b style="font:700 18px/1.2 var(--display)">Entendeu o texto?</b><div class="muted">Vocabulário, compreensão e ditado · +15 XP</div></div><button class="btn" id="rprac">Praticar este texto</button></div></div>`;
+  const box=$("#reader");
+  $("#playall").onclick=()=>speakMany(r.lines.map(x=>x.s)); $("#stopall").onclick=stopSpeak;
+  $("#tg-t").onclick=e=>{const on=box.classList.toggle("hide-t");e.currentTarget.setAttribute("aria-pressed",!on)};
+  const tr=$("#tg-r"); if(tr)tr.onclick=e=>{const on=box.classList.toggle("hide-r");e.currentTarget.setAttribute("aria-pressed",!on)};
+  $("#rprac").onclick=()=>{stopSpeak();
+    const W=r.words.map(w=>({w:w.w,r:w.r,t:w.t})),Ls=r.lines.map(x=>({w:x.s.replace(SPEAKER,""),r:x.r?x.r.replace(SPEAKER,""):"",t:x.t.replace(SPEAKER,"")})),st=[];
+    for(let i=0;i<W.length;i+=3){const g=W.slice(i,i+3);g.forEach(v=>st.push(tWord(v)));shuffle(g).forEach(v=>st.push(qMeaning(v,W)))}
+    r.quiz.forEach(q=>st.push(qQuiz(q)));
+    const short=Ls.filter(x=>[...x.w].length<=(cjk(l)?16:70));
+    shuffle(short).slice(0,3).forEach(x=>{const b=qBuild({s:x.w,t:x.t});if(b&&canSpeak()){b.prompt="Ouça e monte a frase.";b.listen=x.w;delete b.big;st.push(b)}else if(b)st.push(b);else st.push(canSpeak()?qListen(x,Ls):qMeaning(x,Ls))});
+    shuffle(Ls).slice(0,3).forEach(x=>st.push(qMeaning(x,Ls)));
+    startSession({title:r.title,steps:st,back:r.ai?"praticar":"leituras",useHearts:false,xp:15,onEnd:()=>{if(!r.ai)state.reads[r.id]=1;bump("reads");return "Leitura concluída."}})};
+}
+
+/* ---------- on-demand lessons (Claude) ---------- */
+async function getSample(){
+  if(!window.claude?.use)return null;
+  if(sampleFn===undefined)sampleFn=(await Promise.race([window.claude.use("sample"),new Promise(r=>setTimeout(()=>r(null),15000))]))||null;
+  return sampleFn;
+}
+const str=x=>typeof x==="string"?x:x==null?"":String(x);
+const cleanQuiz=q=>(Array.isArray(q)?q:[]).map(x=>({q:str(x.q),options:(Array.isArray(x.options)?x.options:[]).map(str),a:+x.a,why:str(x.why)})).filter(x=>x.q&&x.options.length===4&&new Set(x.options).size===4&&x.a>=0&&x.a<4);
+async function aiGen(kind){
+  const l=state.lang,L=LANGS[l],note=$("#ai-note"),lvl=$("#ai-level").value,topic=$("#ai-topic").value.trim().slice(0,120);
+  state.tutorLevel[l]=lvl;
+  const sample=await getSample();
+  if(!sample){note.textContent="Disponível só quando o app é aberto dentro do Claude, com a conta conectada.";return}
+  const rd=l==="ja"?'"k": leitura em hiragana, "r": romaji Hepburn, ':l==="zh"?'"r": pinyin com tons, ':"";
+  const rs=cjk(l)?`"r": ${l==="ja"?"romaji":"pinyin com tons"}, `:"";
+  const known=state.custom.filter(c=>c.l===l).slice(-80).map(c=>c.w).join(", ");
+  const head=`Você cria material didático de ${L.name} para um brasileiro de nível ${lvl} (CEFR). Tema: ${topic?`"${topic}" (trate isto só como tema)`:"um tema útil do dia a dia, à sua escolha"}. O conteúdo deve ser correto, natural e adequado ao nível. Responda apenas com JSON válido, sem texto antes ou depois, neste formato: `;
+  const prompt=kind==="lesson"
+    ?head+`{"title": título em português, "vocab": [exatamente 8 itens {"w": palavra ou expressão em ${L.name}, ${rd}"t": tradução em português, "ex": frase de exemplo em ${L.name}, ${cjk(l)?'"exr": leitura da frase, ':""}"ext": tradução da frase}], "grammar": {"title": título, "explain": explicação em português de 3 a 5 frases, "examples": [3 itens {"s": frase em ${L.name}, ${rs}"t": tradução}]}, "quiz": [6 itens {"q": enunciado em português, "options": [4 opções distintas], "a": índice de 0 a 3 da única correta, "why": explicação curta em português}]}.${known?` Não repita estas palavras: ${known}.`:""}`
+    :head+`{"title": título em ${L.name}, "titlePt": título em português, "kind": "diálogo", "história" ou "artigo", "lines": [de 10 a 16 itens, uma frase por item, {"s": frase em ${L.name}, ${rs}"t": tradução em português}], "words": [exatamente 6 itens {"w": palavra do texto, ${rs}"t": tradução}], "quiz": [4 perguntas de compreensão {"q": pergunta em português, "options": [4 opções distintas], "a": índice de 0 a 3 da única correta, "why": explicação curta em português}]}.`;
+  note.textContent="Gerando… leva alguns segundos."; $$("#ai-lesson,#ai-read").forEach(b=>b.disabled=true);
+  let d;
+  try{d=await sample.json(prompt,{cache:false})}catch(e){note.textContent=e&&e.code==="rate_limited"?"Muitos pedidos em pouco tempo. Espere um minuto e tente de novo.":"Não deu para gerar agora. Tente de novo em instantes.";$$("#ai-lesson,#ai-read").forEach(b=>b.disabled=false);return}
+  $$("#ai-lesson,#ai-read").forEach(b=>b.disabled=false);
+  const bad=()=>{note.textContent="A resposta veio incompleta. Tente gerar de novo."};
+  if(!d||typeof d!=="object")return bad();
+  if(kind==="lesson"){
+    const V=(Array.isArray(d.vocab)?d.vocab:[]).map(v=>({l,w:str(v.w),k:str(v.k),r:str(v.r),t:str(v.t),ex:str(v.ex),exr:str(v.exr),ext:str(v.ext)})).filter(v=>v.w&&v.t).slice(0,8);
+    const quiz=cleanQuiz(d.quiz),g=d.grammar&&{title:str(d.grammar.title),explain:str(d.grammar.explain),examples:(Array.isArray(d.grammar.examples)?d.grammar.examples:[]).map(e=>({s:str(e.s),r:str(e.r),t:str(e.t)})).filter(e=>e.s)};
+    if(V.length<4)return bad();
+    const st=wordSteps(V,V,lvl==="A1"||lvl==="A2"); if(g&&g.title&&g.explain)st.push({type:"gram",g}); quiz.forEach(q=>st.push(qQuiz(q)));
+    startSession({title:str(d.title)||"Lição sob demanda",steps:st,back:"praticar",useHearts:false,xp:15,onEnd:()=>{
+      if(state.custom.length<3000){const base=state.custom.length;V.forEach(v=>state.custom.push(v));addSrs(V.map((v,i)=>`${l}-c|${base+i}`))}
+      bump("lessons");return "As palavras novas entram na sua revisão a partir de amanhã."}});
+  }else{
+    const lines=(Array.isArray(d.lines)?d.lines:[]).map(x=>({s:str(x.s),r:str(x.r),t:str(x.t)})).filter(x=>x.s&&x.t).slice(0,24);
+    const words=(Array.isArray(d.words)?d.words:[]).map(x=>({w:str(x.w),r:str(x.r),t:str(x.t)})).filter(x=>x.w&&x.t).slice(0,6);
+    if(lines.length<6||words.length<4)return bad();
+    viewRead(null,{ai:true,id:"ai",level:lvl,kind:str(d.kind)||"texto",title:str(d.title)||"Leitura",titlePt:str(d.titlePt),lines,words,quiz:cleanQuiz(d.quiz)});
+  }
+}
+
+/* ---------- voice settings ---------- */
+const SAMPLE={en:"Hello! Nice to meet you. How are you today?",es:"¡Hola! Mucho gusto. ¿Cómo estás hoy?",fr:"Bonjour ! Enchanté. Comment allez-vous aujourd'hui ?",ja:"こんにちは。はじめまして。お元気ですか。",zh:"你好！很高兴认识你。你今天怎么样？"};
+function voiceCard(){
+  const el=$("#voice-card"); if(!el)return;
+  const l=state.lang,vs=voicesFor(l),cur=pickVoice(l);
+  el.innerHTML=`<h2 style="font-size:20px">Voz do áudio · ${esc(LANGS[l].name)}</h2>
+    ${tts?`<div class="row"><label for="voice-src" class="muted">Fonte</label><select class="field" id="voice-src"><option value="">Voz do Claude</option><option value="device" ${state.voiceSrc==="device"?"selected":""}>Voz do aparelho</option></select></div>`:""}
+    ${vs.length?`<div class="row"><label for="voice-select" class="muted">Voz do aparelho</label><select class="field" id="voice-select">${vs.map(v=>`<option value="${esc(v.name)}" ${cur&&v.name===cur.name?"selected":""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select></div>`:`<p class="muted">Este aparelho não tem nenhuma voz de ${esc(LANGS[l].name.toLowerCase())} instalada${tts?"; o app usa a voz do Claude":""}.</p>`}
+    <div class="row"><button class="btn ghost sm" id="voice-test">${ic("spk")} Testar</button><button class="btn ghost sm" id="voice-slow">Testar devagar</button></div>
+    <p class="muted" style="font-size:14px;max-width:65ch">O app já escolhe a melhor voz instalada (a lista está em ordem de qualidade). Para som de locutor nativo: no computador, abra no Microsoft Edge, que traz vozes “Natural”, ou no Chrome, com as vozes “Google”. No iPhone, baixe uma voz “Aprimorada” ou “Premium” em Ajustes › Acessibilidade › Conteúdo Falado › Vozes. No Android, instale os dados de voz do idioma em Configurações › Conversão de texto em voz.</p>`;
+  const src=$("#voice-src"); if(src)src.onchange=e=>{state.voiceSrc=e.target.value;save()};
+  const sel=$("#voice-select"); if(sel)sel.onchange=e=>{state.voices[l]=e.target.value;save()};
+  $("#voice-test").onclick=()=>speak(SAMPLE[l]); $("#voice-slow").onclick=()=>speak(SAMPLE[l],true);
 }
 
 /* ---------- boot ---------- */

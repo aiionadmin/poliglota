@@ -169,7 +169,7 @@ window.COURSE_DATA.ja.B1 = {
       quiz: [
         { q: "Qual é a forma volitiva de 「行く」?", options: ["行くよう", "行こう", "行かう", "行きよう"], a: 1, why: "Grupo 1: く → こう." },
         { q: "Qual é a forma volitiva de 「食べる」?", options: ["食べろう", "食べおう", "食べよう", "食べこう"], a: 2, why: "Grupo 2: る → よう." },
-        { q: "Complete: 来年、日本に留学___と思っています。", options: ["しよう", "する", "します", "して"], a: 0, why: "Intenção própria: forma volitiva + と思っています." },
+        { q: "Complete: 来年、日本に留学___と思っています。", options: ["しよう", "しろう", "します", "して"], a: 0, why: "Intenção própria: forma volitiva + と思っています." },
         { q: "Complete: 夏休みに国へ___つもりです。", options: ["帰って", "帰り", "帰ろう", "帰る"], a: 3, why: "つもり vem depois da forma de dicionário." },
         { q: "Qual frase indica algo já agendado, de modo objetivo?", options: ["三時に着こう。", "三時に着く予定です。", "三時に着きたいです。", "三時に着こうと思う。"], a: 1, why: "〜予定です indica programação definida." },
         { q: "O que significa 「貯金」?", options: ["formatura", "meta", "poupança", "emprego"], a: 2, why: "貯金 (ちょきん) = poupança, economias." }

@@ -169,7 +169,7 @@ window.COURSE_DATA.ja.C1 = {
       quiz: [
         { q: "Complete: 土地の所有権___、両者が争っている。", options: ["に即して", "を踏まえて", "をめぐって", "によると"], a: 2, why: "〜をめぐって: disputa em torno de algo." },
         { q: "Complete: 事実___報道しなければならない。", options: ["に即して", "をめぐって", "にもかかわらず", "をめぐる"], a: 0, why: "〜に即して = em conformidade com (os fatos)." },
-        { q: "Complete: 消費税___議論が続いている。", options: ["をめぐって", "に即した", "を踏まえて", "をめぐる"], a: 3, why: "Antes de substantivo usa-se 〜をめぐる." },
+        { q: "Complete: これは消費税___問題だ。", options: ["をめぐって", "に即して", "を踏まえて", "をめぐる"], a: 3, why: "Antes de substantivo usa-se 〜をめぐる." },
         { q: "Qual frase NÃO é natural?", options: ["遺産をめぐって兄弟が争った。", "私は一人で歴史をめぐって勉強した。", "調査結果を踏まえて判断する。", "現実に即した計画が必要だ。"], a: 1, why: "をめぐって exige várias partes em disputa ou debate; aqui o certo é について." },
         { q: "O que significa 「合意」?", options: ["conflito", "processo judicial", "acordo", "território"], a: 2, why: "合意 (ごうい) = acordo, consenso." },
         { q: "Qual é a leitura de 「訴訟」?", options: ["そしょう", "そうしょう", "すしょう", "そこう"], a: 0, why: "訴訟 lê-se そしょう." }
@@ -225,7 +225,7 @@ window.COURSE_DATA.ja.C1 = {
       ],
       quiz: [
         { q: "No estilo である, qual é o negativo de 「〜である」?", options: ["であらない", "ではない", "でない", "ではありません"], a: 1, why: "である → ではない (ではありません pertence ao estilo です/ます)." },
-        { q: "Complete (estilo escrito): 日本___少子化は深刻である。", options: ["における", "において", "にとって", "によって"], a: 0, why: "Antes de substantivo usa-se 〜における ('no/na')." },
+        { q: "Complete (estilo escrito): 日本___少子化は深刻である。", options: ["における", "におく", "について", "によって"], a: 0, why: "Antes de substantivo usa-se 〜における ('no/na')." },
         { q: "Complete: 真相を明らかに___、記者は取材を続けた。", options: ["すべき", "せざる", "すべく", "しべく"], a: 2, why: "〜べく = a fim de; com する usa-se すべく." },
         { q: "O que significa 「勝たんがために」?", options: ["para não vencer", "por não ter vencido", "apesar de vencer", "para vencer"], a: 3, why: "O ん é o antigo auxiliar de intenção (む), não uma negação." },
         { q: "Qual frase NÃO combina com o estilo である?", options: ["これは重要な課題である。", "調査を行い、結果を分析した。", "この結果はとても面白いですね。", "原因は不明であった。"], a: 2, why: "です e a partícula ね pertencem à fala educada, não ao estilo escrito." },

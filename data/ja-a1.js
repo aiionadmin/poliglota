@@ -276,7 +276,7 @@ window.COURSE_DATA.ja.A1 = {
         { s: "いい天気ですね。", r: "Ii tenki desu ne.", t: "Que tempo bom, né?" },
         { s: "とてもおいしいです。", r: "Totemo oishii desu.", t: "Está muito gostoso." },
         { s: "ちょっと高いですね。", r: "Chotto takai desu ne.", t: "Está um pouco caro, né?" },
-        { s: "もう少し安いのはありますか。", r: "Mō sukoshi yasui no wa arimasu ka.", t: "Tem um um pouco mais barato?" },
+        { s: "もう少し安いのはありますか。", r: "Mō sukoshi yasui no wa arimasu ka.", t: "Tem um pouco mais barato?" },
         { s: "日本のたべものが好きです。", r: "Nihon no tabemono ga suki desu.", t: "Gosto de comida japonesa." },
         { s: "日本語はむずかしくないです。", r: "Nihongo wa muzukashikunai desu.", t: "Japonês não é difícil." }
       ],

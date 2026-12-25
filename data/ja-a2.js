@@ -112,7 +112,7 @@ window.COURSE_DATA.ja.A2 = {
       quiz: [
         { q: "Complete: ここで写真を撮って___いいですか。", options: ["は", "も", "を", "に"], a: 1, why: "〜てもいいですか pede permissão." },
         { q: "Como se diz 'Não fume, por favor'?", options: ["たばこを吸ってください。", "たばこを吸ってないでください。", "たばこを吸いませんください。", "たばこを吸わないでください。"], a: 3, why: "Pedido negativo: forma ない + でください." },
-        { q: "Complete: 手を___から、食べます。", options: ["洗って", "洗う", "洗い", "洗った"], a: 0, why: "〜てから = depois de fazer." },
+        { q: "Complete: 手を___から、食べます。", options: ["洗って", "洗う", "洗い", "洗いて"], a: 0, why: "〜てから = depois de fazer." },
         { q: "Como se diz 'Moro em Tóquio'?", options: ["東京に住みます。", "東京で住みました。", "東京に住んでいます。", "東京を住んでいます。"], a: 2, why: "Estado estável usa 〜ています, com に para o lugar de residência." },
         { q: "Qual é a diferença entre 借りる e 貸す?", options: ["借りる = emprestar; 貸す = pegar emprestado", "借りる = pegar emprestado; 貸す = emprestar", "São sinônimos", "借りる = comprar; 貸す = vender"], a: 1, why: "借りる é receber emprestado; 貸す é ceder emprestado." },
         { q: "Qual é a forma て de 「急ぐ」?", options: ["急いて", "急って", "急んで", "急いで"], a: 3, why: "Verbos em ぐ fazem いで." }
@@ -282,7 +282,7 @@ window.COURSE_DATA.ja.A2 = {
       quiz: [
         { q: "Qual é a forma potencial de 「読む」?", options: ["読まれる", "読める", "読みえる", "読むられる"], a: 1, why: "Grupo 1: む → め + る = 読める." },
         { q: "Qual é a forma potencial de 「する」?", options: ["しられる", "すれる", "される", "できる"], a: 3, why: "する é irregular: できる." },
-        { q: "Complete: 私は日本語___話せます。", options: ["が", "に", "で", "へ"], a: 0, why: "Com a forma potencial, o objeto geralmente é marcado por が." },
+        { q: "Complete: 私は日本語___話せます。", options: ["が", "に", "と", "へ"], a: 0, why: "Com a forma potencial, o objeto geralmente é marcado por が." },
         { q: "Complete: 熱があるなら、病院へ___ほうがいいです。", options: ["行って", "行き", "行った", "行きたい"], a: 2, why: "Conselho afirmativo: forma た + ほうがいい." },
         { q: "Como se diz 'não quero comer'?", options: ["食べたいないです", "食べたくないです", "食べないたいです", "食べたいじゃないです"], a: 1, why: "たい se conjuga como adjetivo い: たくない." },
         { q: "O que significa 「風邪をひく」?", options: ["ter febre", "tomar remédio", "ir ao médico", "pegar um resfriado"], a: 3, why: "風邪をひく = pegar resfriado/gripe." }
@@ -339,7 +339,7 @@ window.COURSE_DATA.ja.A2 = {
       quiz: [
         { q: "Complete: 友達が私にプレゼントを___。", options: ["あげました", "もらいました", "くれました", "やりました"], a: 2, why: "Quando alguém dá para mim, usa-se くれる." },
         { q: "Complete: 私は先生___本をもらいました。", options: ["に", "を", "が", "で"], a: 0, why: "Com もらう, quem dá é marcado por に (ou から)." },
-        { q: "Complete: このボタンを押す___、水が出ます。", options: ["たら", "と", "ので", "が"], a: 1, why: "Forma de dicionário + と: resultado automático." },
+        { q: "Complete: このボタンを押す___、水が出ます。", options: ["たら", "と", "を", "に"], a: 1, why: "Forma de dicionário + と: resultado automático." },
         { q: "Qual frase está correta?", options: ["駅に着くと、電話してください。", "駅に着いたと、電話してください。", "駅に着くたら、電話してください。", "駅に着いたら、電話してください。"], a: 3, why: "Com pedido na segunda parte usa-se 〜たら (forma た + ら)." },
         { q: "O que significa 「田中さんが教えてくれました」?", options: ["Eu ensinei ao Sr. Tanaka.", "O Sr. Tanaka (me fez o favor de) me ensinar.", "O Sr. Tanaka quer aprender.", "Eu pedi para ensinar o Sr. Tanaka."], a: 1, why: "〜てくれる = alguém faz um favor para mim." },
         { q: "Qual é a forma 〜たら de 「安い」?", options: ["安いたら", "安くたら", "安かったら", "安だったら"], a: 2, why: "Adjetivo い: passado かった + ら." }
