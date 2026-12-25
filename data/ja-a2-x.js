@@ -52,7 +52,7 @@ window.COURSE_DATA.ja.A2.units.push(
       { q: "Qual é o par transitivo de 「消える」?", options: ["消す", "消く", "消める", "消われる"], a: 0, why: "消す (apagar algo) × 消える (apagar-se)." },
       { q: "Qual frase está correta?", options: ["電気が消しました。", "窓を開きました。", "車が止めました。", "財布を落としました。"], a: 3, why: "落とす é transitivo e pede を; as outras misturam partícula e verbo." },
       { q: "「壁に地図が貼ってあります」 indica que:", options: ["o mapa vai ser colado", "o mapa caiu", "alguém colou o mapa e ele está lá", "estão colando o mapa agora"], a: 2, why: "Transitivo + てある = estado deixado de propósito por alguém." },
-      { q: "Complete: 旅行の前に、切符を買って___。", options: ["あります", "います", "おきます", "いきません"], a: 2, why: "〜ておく = fazer com antecedência, como preparo." },
+      { q: "Complete: お客さんが来るから、ビールを冷やして___ください。", options: ["あって", "なって", "おいて", "いって"], a: 2, why: "〜ておく = fazer com antecedência, como preparo." },
       { q: "Qual é a leitura de 「開く」 no sentido de 'abrir-se'?", options: ["あく", "あける", "しまる", "ひく"], a: 0, why: "開く (あく) é o intransitivo; 開ける (あける), o transitivo." }
     ]
   },

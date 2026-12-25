@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path');const [HW,KVG]=process.argv.slice(2);
 const root=path.join(__dirname,'..'),out=path.join(root,'strokes');fs.mkdirSync(out,{recursive:true});
 const chars={ja:new Set(),zh:new Set()};
-for(const f of fs.readdirSync(path.join(root,'data'))){const m=f.match(/^(?:dict-)?(ja|zh)-/);if(!m)continue;
+for(const f of fs.readdirSync(path.join(root,'data'))){const m=f.match(/^(?:dict-|read-|writing-|verbs-)?(ja|zh)[-.]/);if(!m)continue;
   for(const c of fs.readFileSync(path.join(root,'data',f),'utf8'))if(/[\u3041-\u3096\u30a1-\u30fa\u4e00-\u9fff]/.test(c)){if(m[1]==='ja')chars.ja.add(c);else if(/[\u4e00-\u9fff]/.test(c))chars.zh.add(c)}}
 for(const l of ['ja','zh']){const sh=Array.from({length:32},()=>({}));let ok=0,miss=[];
   for(const c of chars[l]){let d=null;

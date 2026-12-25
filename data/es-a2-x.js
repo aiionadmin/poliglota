@@ -78,7 +78,7 @@ window.COURSE_DATA.es.A2.units.push(
     ],
     grammar: [
       { title: "Preposições e locuções de lugar",
-        explain: "As locuções de lugar levam de antes do substantivo: delante de (na frente de), detrás de (atrás de), al lado de, enfrente de (em frente a), encima de (em cima de), debajo de (embaixo de), dentro de, fuera de, cerca de, lejos de. Entre não leva de: 'entre el banco y el cine'. Para o movimento: a indica o destino, de e desde a origem, hasta o limite, e por o lugar de passagem: 'Paso por el parque'. Lembre que a + el = al e de + el = del. Erro típico de brasileiros: omitir o de ('delante la casa'), dizer 'en frente a' ou usar 'atrás de' no lugar de 'detrás de'.",
+        explain: "As locuções de lugar levam de antes do substantivo: delante de (na frente de), detrás de (atrás de), al lado de, enfrente de (em frente a), encima de (em cima de), debajo de (embaixo de), dentro de, fuera de, cerca de, lejos de. Entre não leva de: 'entre el banco y el cine'. Para o movimento: a indica o destino, de e desde a origem, hasta o limite, e por o lugar de passagem: 'Paso por el parque'. Lembre que a + el = al e de + el = del. Erro típico de brasileiros: omitir o de ('delante la casa') e dizer 'en frente a'. Na América também se ouve 'atrás de' e 'adelante de'.",
         examples: [
           { s: "La parada está delante del ayuntamiento.", t: "O ponto fica na frente da prefeitura." },
           { s: "El gato está debajo de la cama.", t: "O gato está embaixo da cama." },
@@ -315,7 +315,7 @@ window.COURSE_DATA.es.A2.units.push(
         ]
       },
       { title: "Sílaba tônica, acento gráfico e heterotônicos",
-        explain: "Palavras terminadas em vogal, n ou s são normalmente paroxítonas (llanas): casa, hablan. As terminadas em outras consoantes são oxítonas (agudas): ciudad, hablar. Quando a palavra foge dessa regra, leva acento gráfico: café, canción, árbol, lápiz. Todas as proparoxítonas (esdrújulas) levam acento: pájaro, médico. Muitas palavras parecidas com as do português têm outra sílaba forte (heterotônicos): aCAdemia (ES: acaDEmia), cereBRO (ES: ceREbro), niVEL, poliCÍa, teLÉfono, LÍmite, oCÉano, SÍNtoma, HÉroe, alGUIEN (ES: ALguien), demoCRAcia, aLERgia, teRApia, MAgia e atMÓSfera. Em espanhol diz-se nivel, policía, teléfono, límite, océano, síntoma, héroe, democracia, alergia, terapia, magia e atmósfera.",
+        explain: "Palavras terminadas em vogal, n ou s são normalmente paroxítonas (llanas): casa, hablan. As terminadas em outras consoantes são oxítonas (agudas): ciudad, hablar. Quando a palavra foge dessa regra, leva acento gráfico: café, canción, árbol, lápiz. Todas as proparoxítonas (esdrújulas) levam acento: pájaro, médico. Muitas palavras parecidas com as do português têm outra sílaba forte (heterotônicos). Em espanhol a sílaba forte é a que vai em maiúsculas: acaDEmia, ceREbro, niVEL, poliCÍa, teLÉfono, LÍmite, oCÉano, SÍNtoma, HÉroe, ALguien, demoCRAcia, aLERgia, teRApia, MAgia, atMÓSfera. Compare com o português: acadeMIa, CÉrebro, NÍvel, poLÍcia, teleFOne, liMIte, oceAno, sinTOma, heRÓI, alGUÉM, democraCIa, alerGIa, teraPIa, maGIa, atmosFEra.",
         examples: [
           { s: "El nivel del río está muy alto.", t: "O nível do rio está muito alto." },
           { s: "La policía busca a alguien en el bosque.", t: "A polícia procura alguém na floresta." },

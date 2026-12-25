@@ -223,7 +223,7 @@ window.COURSE_DATA.ja.B1.units.push(
       { q: "Complete: 私___、この写真は宝物です。", options: ["について", "として", "に関して", "にとって"], a: 3, why: "Ponto de vista + avaliação: 〜にとって." },
       { q: "Complete: 彼は医者___、この病院で働いている。", options: ["として", "にとって", "について", "に関する"], a: 0, why: "Papel ou função: 〜として." },
       { q: "Complete: 目上の人___、敬語を使う。", options: ["について", "として", "に対して", "にとって"], a: 2, why: "Alvo de uma atitude: 〜に対して." },
-      { q: "Complete: 教育___本を読んだ。", options: ["に関する", "に関しな", "に関すの", "に関した"], a: 0, why: "Antes de substantivo: 〜に関する (ex.: 教育に関する本)." },
+      { q: "Complete: 教育___本を読んだ。", options: ["に関する", "に関しな", "に関すの", "に関しるの"], a: 0, why: "Antes de substantivo: 〜に関する (ex.: 教育に関する本)." },
       { q: "O que significa 「世代」?", options: ["tradição", "geração", "sociedade", "paz"], a: 1, why: "世代 (せだい) = geração." }
     ]
   },
