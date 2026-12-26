@@ -8,9 +8,10 @@ Aplicativo web, em português, para estudar **inglês, espanhol, francês, japon
 - **Leituras e diálogos**: 36 textos graduados por idioma, com áudio frase a frase, tradução opcional, compreensão e ditado.
 - **Dicionário de A a Z**: as 2.500 palavras mais usadas de cada idioma mais o vocabulário do curso, com busca e blocos de estudo de 10 palavras.
 - **Revisão espaçada**: flashcards em intervalos de 1, 3, 7, 16, 35 e 90 dias.
-- **Escrita**: hiragana, katakana, kanji e hanzi com ordem dos traços; guia de pinyin e tons; guias de pronúncia.
+- **Gramática e verbos**: toda a gramática do curso para consulta, conjugações (espanhol, francês), tempos, irregulares e phrasal verbs (inglês), formas verbais e adjetivos (japonês), estruturas e classificadores (mandarim), com treinos.
+- **Escrita**: alfabeto, sons e sinais, regras de ortografia e modelos de texto; hiragana, katakana, kanji e hanzi com ordem dos traços; radicais; pinyin e tons; ditados e treinos de leitura.
 - **Áudio**: escolhe a melhor voz instalada no aparelho (ajustável no Perfil), com reprodução lenta.
-- **Tutor e lições sob demanda**: disponíveis quando a página roda dentro do Claude.
+- **Lições sob demanda**: lições e leituras novas geradas por tema, disponíveis quando a página roda dentro do Claude.
 
 ## Como rodar
 
