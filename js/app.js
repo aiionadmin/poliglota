@@ -380,7 +380,7 @@ function viewPractice(){
   <div class="card stack"><div><h2 style="font-size:22px">Pontos fracos</h2><p class="muted">Refaz as palavras que estão nas primeiras etapas da revisão, onde você mais errou.</p></div><div><button class="btn ghost" id="weak">Treinar pontos fracos</button></div></div></div>`;
   const run=async keys=>{await loadDict(l);const ws=keys.map(wordByKey).filter(Boolean);if(ws.length<4)return;const pick=shuffle(ws).slice(0,12),st=[];
     pick.forEach((v,i)=>st.push(i%3===0?qWord(v,ws,false):i%3===1&&canSpeak()?qListen(v,ws):qMeaning(v,ws)));st.push(qMatch(pick.slice(0,5)));
-    startSession({title:"Treino",steps:st,back:"praticar",useHearts:false,xp:10,onEnd:()=>{addHeart();bump("quick");return "Você ganhou uma vida."}})};
+    startSession({title:"Treino",steps:st,back:"praticar",useHearts:false,xp:10,onEnd:()=>{addHeart();bump("quick");return ""}})};
   $("#quick").onclick=()=>run(langKeys(l));
   $("#weak").onclick=()=>{const k=langKeys(l).filter(k=>state.srs[k].b<=2);run(k.length>=4?k:langKeys(l))};
   $("#rev").onclick=()=>review();
@@ -392,7 +392,7 @@ async function review(){
   document.body.classList.add("in-lesson");
   const card=()=>{
     if(i>=keys.length){gainXP(Math.max(5,n));addHeart();bump("review");save();
-      view.innerHTML=`<div class="lesson"><div class="lbody done-screen"><div class="eyebrow">Revisão concluída</div><div class="score">${n}</div><p>palavras revisadas · +${Math.max(5,n)} XP · +1 vida</p><a class="btn" href="#praticar">Continuar</a></div></div>`;return}
+      view.innerHTML=`<div class="lesson"><div class="lbody done-screen"><div class="eyebrow">Revisão concluída</div><div class="score">${n}</div><p>palavras revisadas · +${Math.max(5,n)} XP</p><a class="btn" href="#praticar">Continuar</a></div></div>`;return}
     const v=wordByKey(keys[i]); if(!v){delete state.srs[keys[i]];i++;return card()}
     view.innerHTML=`<div class="lesson"><div class="lhead"><a class="x" href="#praticar" aria-label="Sair">✕</a><div class="bar"><i style="width:${i/keys.length*100}%"></i></div></div>
     <div class="lbody"><div class="eyebrow">Você lembra?</div><div class="card teach"><div class="w">${esc(v.w)}</div>${spkBtn(v.w,true)}
