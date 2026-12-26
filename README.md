@@ -3,7 +3,7 @@
 Aplicativo web, em português, para estudar **inglês, espanhol, francês, japonês e mandarim** do nível A1 ao C2.
 
 - **Plano de hoje**: roteiro diário de 1 hora (revisão, lições, palavras, leitura e conversa) com cronômetro de estudo e estimativa de horas até a fluência.
-- **Trilha de lições curtas**: 6 níveis × 12 unidades × 5 lições por idioma (palavras, gramática, frases e revisão), com vidas, XP e ofensiva.
+- **Trilha de lições curtas**: 6 níveis × 12 unidades × 5 lições por idioma (palavras, gramática, frases e revisão), com XP e ofensiva.
 - **Exercícios**: múltipla escolha, pares, ouvir e escolher, digitar, montar a frase, ditado e, em mandarim, escrever o caractere traço a traço.
 - **Leituras e diálogos**: 36 textos graduados por idioma, com áudio frase a frase, tradução opcional, compreensão e ditado.
 - **Dicionário de A a Z**: as 2.500 palavras mais usadas de cada idioma mais o vocabulário do curso, com busca e blocos de estudo de 10 palavras.

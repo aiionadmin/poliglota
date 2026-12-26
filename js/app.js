@@ -149,7 +149,7 @@ function chrome(route){
     <span class="pill" title="Minutos estudados hoje"><b id="mins">${minsToday()}</b><small>/ ${state.goalMin} min</small><span class="goalbar"><i id="gbar" style="width:${Math.min(100,minsToday()/state.goalMin*100)}%"></i></span></span>
     <span class="pill" title="Dias seguidos">${ic("flame")}${streakNow()}</span>
     <span class="pill" title="Pontos de experiência">${ic("bolt")}${state.xp}</span>
-    <span class="pill hearts" title="Vidas">${ic("heart")}${hearts()}</span>`;
+    <span class="pill hearts" title="Vidas ilimitadas">${ic("heart")}∞</span>`;
   $("#lang-select").onchange=e=>{state.lang=e.target.value;save();if(/^#(|hoje|aprender|leituras|praticar|dicionario|gramatica|escrita|perfil)$/.test(location.hash))render();else location.hash="#aprender"};
 }
 
@@ -268,7 +268,7 @@ function lessonSteps(u,n,easy){
 
 /* ---------- lesson engine ---------- */
 function startSession(o){
-  S=Object.assign({i:0,right:0,graded:0,mistakes:0,useHearts:true},o);
+  S=Object.assign({i:0,right:0,graded:0,mistakes:0,useHearts:true},o);S.useHearts=false;
   if(S.useHearts&&hearts()===0)return noHearts();
   document.body.classList.add("in-lesson");
   view.innerHTML=`<div class="lesson"><div class="lhead"><a class="x" href="#${S.back}" aria-label="Sair da lição">✕</a><div class="bar"><i id="pbar"></i></div><span class="pill hearts" id="lh">${S.useHearts?ic("heart")+hearts():""}</span></div><div class="lbody" id="lb"></div><div class="lfoot" id="lf"></div></div>`;
